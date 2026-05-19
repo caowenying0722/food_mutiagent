@@ -1,0 +1,34 @@
+# 环境变量 - 包含 API Key
+.env
+
+# SQLite 数据库 - 运行时生成
+*.db
+
+# Python 字节码缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 测试缓存
+.pytest_cache/
+
+# 构建产物
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# 个人文档（非项目代码）
+INTERVIEW_PREP.md
+RESUME_ENTRY.tex
+PROJECT_SUMMARY.md
+
+# Conda（如果不用 conda 可取消注释）
+# conda.yml
+
+# OS
+.DS_Store
+Thumbs.db
