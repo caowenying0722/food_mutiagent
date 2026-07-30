@@ -1,10 +1,16 @@
 """Recipe Generator Agent."""
 
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
-from langchain_openai import ChatOpenAI
+from __future__ import annotations
+
+import re
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+from src.agents.base import AgentResponse, BaseAgent
 from src.config import CONFIG
-from src.agents.base import BaseAgent, AgentResponse
+from src.llm import CircuitBreakerOpenError
+from src.llm import LLMClient
 from src.utils import extract_json
 
 
@@ -15,20 +21,20 @@ class RecipeIngredient(BaseModel):
 
     @classmethod
     def from_llm(cls, data: dict) -> "RecipeIngredient":
-        """Create from LLM output, coercing int/float quantities to string."""
-        data = dict(data)
-        data["name"] = str(data.get("name", ""))
-        data["quantity"] = str(data.get("quantity", ""))
-        data["unit"] = str(data.get("unit", ""))
-        return cls(**data)
+        payload = dict(data)
+        payload["name"] = str(payload.get("name", ""))
+        payload["quantity"] = str(payload.get("quantity", ""))
+        payload["unit"] = str(payload.get("unit", ""))
+        return cls(**payload)
 
 
 class RecipeConstraints(BaseModel):
+    request: str = ""
     calories_target: Optional[float] = None
     protein_target: Optional[float] = None
     carbs_target: Optional[float] = None
     fat_target: Optional[float] = None
-    restrictions: List[str] = []
+    restrictions: List[str] = Field(default_factory=list)
     meal_type: Optional[str] = None
 
 
@@ -42,29 +48,25 @@ class Recipe(BaseModel):
 
     @classmethod
     def from_llm(cls, data: dict) -> "Recipe":
-        """Create a Recipe from LLM output, coercing types as needed."""
-        data = dict(data)
-        data["name"] = str(data.get("name", ""))
-        data["description"] = str(data.get("description", ""))
-        data["meal_type"] = str(data.get("meal_type", ""))
-        # Coerce ingredients
-        raw_ingredients = data.get("ingredients", [])
+        payload = dict(data)
+        payload["name"] = str(payload.get("name", ""))
+        payload["description"] = str(payload.get("description", ""))
+        payload["meal_type"] = str(payload.get("meal_type", ""))
+        raw_ingredients = payload.get("ingredients", [])
         if not isinstance(raw_ingredients, list):
             raw_ingredients = []
-        data["ingredients"] = [RecipeIngredient.from_llm(i) for i in raw_ingredients]
-        # Coerce instructions
-        raw_instructions = data.get("instructions", [])
+        payload["ingredients"] = [RecipeIngredient.from_llm(item) for item in raw_ingredients]
+        raw_instructions = payload.get("instructions", [])
         if isinstance(raw_instructions, str):
             raw_instructions = [raw_instructions]
         if not isinstance(raw_instructions, list):
             raw_instructions = []
-        data["instructions"] = [str(s) for s in raw_instructions]
-        # Coerce nutritional_info
-        raw_nutrition = data.get("nutritional_info", {})
+        payload["instructions"] = [str(step) for step in raw_instructions]
+        raw_nutrition = payload.get("nutritional_info", {})
         if not isinstance(raw_nutrition, dict):
             raw_nutrition = {}
-        data["nutritional_info"] = {str(k): float(v) for k, v in raw_nutrition.items()}
-        return cls(**data)
+        payload["nutritional_info"] = {str(key): float(value) for key, value in raw_nutrition.items()}
+        return cls(**payload)
 
 
 class RecipeGeneratorAgent(BaseAgent):
@@ -73,50 +75,61 @@ class RecipeGeneratorAgent(BaseAgent):
     def __init__(self):
         super().__init__(
             name="recipe_generator",
-            description="Generates recipes based on nutritional constraints"
+            description="Generates recipes based on nutritional constraints",
         )
-        self.llm = ChatOpenAI(
-            model=CONFIG.llm.model_name,
-            api_key=CONFIG.llm.api_key,
-            base_url=CONFIG.llm.base_url,
-            temperature=CONFIG.llm.temperature,
+        self.llm = LLMClient(
+            self.name,
+            model_name=CONFIG.llm.fast_model_name,
+            temperature=0.3,
+            max_tokens=900,
+        )
+        self.fallback_llm = LLMClient(
+            f"{self.name}_fallback",
+            model_name=CONFIG.llm.strong_model_name,
+            temperature=0.3,
+            max_tokens=900,
         )
 
     def invoke(self, task: str, context: Optional[Dict[str, Any]] = None) -> AgentResponse:
-        """Generate a recipe based on constraints."""
         try:
+            self.logger.info("Recipe generation started", extra={"payload": {"task": task}})
             constraints = self._parse_constraints(task, context or {})
-            recipe = self._generate_recipe(constraints, context or {})
-            return AgentResponse(
-                success=True,
-                data=recipe.model_dump()
-            )
-        except Exception as e:
-            return AgentResponse(
-                success=False,
-                error=str(e)
-            )
+            recipe = self._generate_recipe(constraints)
+            return AgentResponse(success=True, data=recipe.model_dump())
+        except CircuitBreakerOpenError:
+            raise
+        except Exception as exc:
+            return AgentResponse(success=False, error=str(exc))
+
+    async def ainvoke(self, task: str, context: Optional[Dict[str, Any]] = None) -> AgentResponse:
+        try:
+            self.logger.info("Recipe generation started asynchronously", extra={"payload": {"task": task}})
+            constraints = self._parse_constraints(task, context or {})
+            recipe = await self._agenerate_recipe(constraints)
+            return AgentResponse(success=True, data=recipe.model_dump())
+        except CircuitBreakerOpenError:
+            raise
+        except Exception as exc:
+            return AgentResponse(success=False, error=str(exc))
 
     def _parse_constraints(self, task: str, context: Dict[str, Any]) -> RecipeConstraints:
-        """Parse constraints from task and context."""
+        restrictions = list(context.get("restrictions", []))
+        restrictions.extend(self._extract_task_restrictions(task))
         return RecipeConstraints(
+            request=task,
             calories_target=context.get("calories_target"),
             protein_target=context.get("protein_target"),
             carbs_target=context.get("carbs_target"),
             fat_target=context.get("fat_target"),
-            restrictions=context.get("restrictions", []),
-            meal_type=context.get("meal_type"),
+            restrictions=list(dict.fromkeys(item for item in restrictions if item)),
+            meal_type=context.get("meal_type") or self._extract_meal_type(task),
         )
 
-    def _generate_recipe(self, constraints: RecipeConstraints, context: Dict[str, Any]) -> Recipe:
-        """Generate recipe using LLM."""
-        import logging
-        logger = logging.getLogger(__name__)
-
+    def _build_prompt(self, constraints: RecipeConstraints) -> str:
         restrictions_str = ", ".join(constraints.restrictions) if constraints.restrictions else "none"
+        return f"""根据以下约束条件生成一份食谱:
 
-        prompt = f"""根据以下约束条件生成一份食谱:
-
+用户需求: {constraints.request or "未提供"}
 目标热量: {constraints.calories_target or "不限"}
 目标蛋白质: {constraints.protein_target or "不限"}g
 目标碳水: {constraints.carbs_target or "不限"}g
@@ -138,18 +151,62 @@ class RecipeGeneratorAgent(BaseAgent):
 - meal_type: 餐食类型
 """
 
-        # Try up to 3 times in case LLM returns malformed JSON
-        last_content = ""
-        for attempt in range(3):
-            response = self.llm.invoke(prompt)
-            content = response.content if isinstance(response.content, str) else str(response.content)
-            last_content = content
+    def _extract_task_restrictions(self, task: str) -> List[str]:
+        restrictions: List[str] = []
+        for match in re.findall(r"(?:不想吃|不吃|不喜欢|不想要|不要|避免)([^，。！？,.；;、\s\"“”'‘’]{1,16})", task):
+            item = re.sub(r"(怎么办|怎么.*|可以吗|行吗|替换.*|代替.*|换.*)$", "", match).strip()
+            if item:
+                restrictions.append(f"不吃{item}")
+        for match in re.findall(r"对([^，。！？,.；;、\s\"“”'‘’]{1,12})过敏", task):
+            item = match.strip()
+            if item:
+                restrictions.append(f"{item}过敏")
+        return restrictions
 
-            data = extract_json(content)
+    def _extract_meal_type(self, task: str) -> Optional[str]:
+        for meal_type in ("早餐", "午餐", "晚餐", "加餐"):
+            if meal_type in task:
+                return meal_type
+        return None
+
+    def _generate_recipe(self, constraints: RecipeConstraints) -> Recipe:
+        prompt = self._build_prompt(constraints)
+        last_content = ""
+        clients = [self.llm]
+        if CONFIG.llm.strong_model_name != CONFIG.llm.fast_model_name:
+            clients.append(self.fallback_llm)
+        for client in clients:
+            response = client.invoke(
+                prompt,
+                method_name="_generate_recipe",
+                metadata={"meal_type": constraints.meal_type},
+            )
+            last_content = response.content if isinstance(response.content, str) else str(response.content)
+            data = extract_json(last_content)
             if data:
                 try:
                     return Recipe.from_llm(data)
-                except Exception as e:
-                    logger.warning("Recipe.from_llm attempt %d failed: %s", attempt + 1, e)
+                except Exception:
+                    continue
+        raise ValueError(f"Failed to parse recipe after 3 attempts. Last response: {last_content[:300]}")
 
+    async def _agenerate_recipe(self, constraints: RecipeConstraints) -> Recipe:
+        prompt = self._build_prompt(constraints)
+        last_content = ""
+        clients = [self.llm]
+        if CONFIG.llm.strong_model_name != CONFIG.llm.fast_model_name:
+            clients.append(self.fallback_llm)
+        for client in clients:
+            response = await client.ainvoke(
+                prompt,
+                method_name="_generate_recipe",
+                metadata={"meal_type": constraints.meal_type},
+            )
+            last_content = response.content if isinstance(response.content, str) else str(response.content)
+            data = extract_json(last_content)
+            if data:
+                try:
+                    return Recipe.from_llm(data)
+                except Exception:
+                    continue
         raise ValueError(f"Failed to parse recipe after 3 attempts. Last response: {last_content[:300]}")

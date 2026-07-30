@@ -55,6 +55,43 @@ python main.py
 
 访问 `http://localhost:7860`
 
+## 前端单独调试
+
+如果你只是想改界面，不想每次都把数据库、RAG、管理服务一起启动，可以使用前端预览模式：
+
+```bash
+# 轻量预览模式，只启动前端
+python frontend_dev.py
+```
+
+访问 `http://localhost:7861`
+
+如果 `7861` 已被占用，可以切换端口：
+
+```bash
+$env:FRONTEND_DEV_PORT=7862
+python frontend_dev.py
+```
+
+如果指定端口已被占用，预览模式会自动顺延尝试后续端口，例如从 `7861` 自动切到 `7862`。
+
+如果你想边改边自动刷新，推荐使用 Gradio 的 watch 模式：
+
+```bash
+gradio frontend_dev.py --watch-dirs src/web
+```
+
+这个模式会加载模拟对话数据，方便你专注调试样式、布局、聊天气泡和流式输出效果，不会调用真实后端。
+
+如果热重载模式下也遇到端口占用，可以这样指定：
+
+```bash
+$env:GRADIO_SERVER_PORT=7863
+gradio frontend_dev.py --watch-dirs src/web
+```
+
+如果这个端口也被占用，热重载模式同样会自动尝试下一个可用端口，并在终端打印实际使用的端口号。
+
 ## 项目结构
 
 ```

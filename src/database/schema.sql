@@ -72,6 +72,34 @@ CREATE TABLE IF NOT EXISTS meals (
     logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Persistent task graphs for cross-session recovery
+CREATE TABLE IF NOT EXISTS task_graphs (
+    graph_id VARCHAR(100) PRIMARY KEY,
+    user_id VARCHAR(100) NOT NULL,
+    session_id VARCHAR(100) NOT NULL,
+    root_query TEXT NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    metadata JSONB,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS task_graph_tasks (
+    id VARCHAR(140) PRIMARY KEY,
+    graph_id VARCHAR(100) NOT NULL,
+    task_id VARCHAR(100) NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    dependencies JSONB,
+    tool_name VARCHAR(255),
+    agent_name VARCHAR(255),
+    status VARCHAR(30) NOT NULL,
+    result JSONB,
+    error TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Create indexes for common queries
 CREATE INDEX IF NOT EXISTS idx_foods_name ON foods(name);
 CREATE INDEX IF NOT EXISTS idx_foods_category ON foods(category);
@@ -80,6 +108,8 @@ CREATE INDEX IF NOT EXISTS idx_user_restrictions_user ON user_restrictions(user_
 CREATE INDEX IF NOT EXISTS idx_user_long_term_memory_user ON user_long_term_memory(user_id);
 CREATE INDEX IF NOT EXISTS idx_meals_user ON meals(user_id);
 CREATE INDEX IF NOT EXISTS idx_meals_logged ON meals(logged_at);
+CREATE INDEX IF NOT EXISTS idx_task_graphs_session ON task_graphs(session_id, status);
+CREATE INDEX IF NOT EXISTS idx_task_graph_tasks_graph ON task_graph_tasks(graph_id);
 
 -- Insert sample data
 INSERT INTO foods (name, calories, protein, carbs, fat, fiber, sugar, sodium, category) VALUES

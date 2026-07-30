@@ -1,0 +1,82 @@
+environment: dev
+
+database:
+  db_type: sqlite
+  sqlite_path: nutrition.db
+  host: localhost
+  port: 5432
+  database: nutrition_db
+  user: postgres
+  pool_size: 5
+  max_overflow: 10
+
+milvus:
+  enabled: true
+  use_lite: true
+  lite_db_path: data/milvus_lite.db
+  host: localhost
+  port: 19530
+
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+  socket_timeout: 2
+
+llm:
+  provider: openai
+  model_name: deepseek-chat
+  fast_model_name: deepseek-chat
+  balanced_model_name: deepseek-chat
+  strong_model_name: deepseek-chat
+  base_url: https://api.deepseek.com
+  temperature: 0.7
+  request_timeout: 60
+  max_retries: 3
+  mock_mode: false
+
+langfuse:
+  enabled: true
+  host: https://cloud.langfuse.com
+
+memory:
+  short_term_window: 10
+  long_term_summary_enabled: true
+
+security:
+  content_filter:
+    enabled: true
+    max_input_chars: 2000
+
+logging:
+  level: INFO
+  file_level: INFO
+  log_dir: logs
+  retention_days: 7
+  json_filename: nutrition.jsonl
+
+cache:
+  enabled: true
+  backend: auto
+  max_entries: 512
+
+circuit_breaker:
+  failure_threshold: 5
+  recovery_timeout_seconds: 60
+  half_open_max_calls: 1
+
+orchestrator:
+  backend: async
+  max_concurrency: 5
+  synthesis_max_tokens: 2400
+  degrade_message: 抱歉，服务暂时繁忙，请稍后再试。您可以先告诉我您的需求，我会尽快为您处理。
+
+management:
+  enabled: true
+  host: 0.0.0.0
+  port: 9090
+
+session:
+  backend: auto
+  ttl_days: 7
+  max_messages: 20

@@ -1,8 +1,12 @@
 """Text2SQL generator - generates SQL from analysis results."""
 
-from typing import Dict, Any
-from langchain_openai import ChatOpenAI
+from __future__ import annotations
+
+import re
+from typing import Any, Dict
+
 from src.config import CONFIG
+from src.llm import LLMClient
 from src.tools.text2sql.analyzer import SQLAnalysisResult
 
 
@@ -22,19 +26,26 @@ class Text2SQLGenerator:
       - sugar: REAL - sugar in grams
       - sodium: REAL - sodium in mg
       - category: VARCHAR(100) - food category
+
+    View: nutrition_data
+      - food_id
+      - calories
+      - protein
+      - carbs
+      - fat
+      - fiber
     """
 
     def __init__(self):
-        self.llm = ChatOpenAI(
-            model=CONFIG.llm.model_name,
-            api_key=CONFIG.llm.api_key,
-            base_url=CONFIG.llm.base_url,
-            temperature=CONFIG.llm.temperature,
+        self.llm = LLMClient(
+            "text2sql",
+            model_name=CONFIG.llm.fast_model_name,
+            temperature=0.0,
+            max_tokens=240,
         )
 
-    def generate(self, analysis: SQLAnalysisResult, context: Dict[str, Any] = None) -> str:
-        """Generate SQL from analysis result."""
-        prompt = f"""基于分析结果生成SQLite查询。
+    def _build_prompt(self, analysis: SQLAnalysisResult, context: Dict[str, Any] | None = None) -> str:
+        return f"""基于分析结果生成SQLite查询。
 
 表结构:{self.SCHEMA_CONTEXT}
 
@@ -61,18 +72,70 @@ WHERE category LIKE '%蛋白质%'
 ORDER BY calories DESC
 LIMIT 10;
 """
-        response = self.llm.invoke(prompt)
-        content = response.content
 
-        if isinstance(content, str):
-            sql = content.strip()
-            # Strip markdown code fences
-            import re
-            m = re.search(r'```(?:sql)?\s*\n?(.*?)\n?```', sql, re.DOTALL)
-            if m:
-                sql = m.group(1).strip()
-            if sql.endswith(";"):
-                sql = sql[:-1]
-            return sql
+    def _normalize_sql(self, content: str) -> str:
+        sql = content.strip()
+        match = re.search(r"```(?:sql)?\s*\n?(.*?)\n?```", sql, re.DOTALL)
+        if match:
+            sql = match.group(1).strip()
+        if sql.endswith(";"):
+            sql = sql[:-1]
+        return sql
 
-        return "SELECT * FROM foods LIMIT 10;"
+    def generate(self, analysis: SQLAnalysisResult, context: Dict[str, Any] | None = None) -> str:
+        heuristic_sql = self._build_heuristic_sql(analysis)
+        if heuristic_sql is not None:
+            return heuristic_sql
+        response = self.llm.invoke(
+            self._build_prompt(analysis, context),
+            method_name="generate_sql",
+            metadata={"entities": analysis.entities},
+        )
+        if isinstance(response.content, str):
+            return self._normalize_sql(response.content)
+        return "SELECT name, calories, protein, carbs, fat, fiber FROM foods LIMIT 10"
+
+    async def agenerate(self, analysis: SQLAnalysisResult, context: Dict[str, Any] | None = None) -> str:
+        heuristic_sql = self._build_heuristic_sql(analysis)
+        if heuristic_sql is not None:
+            return heuristic_sql
+        response = await self.llm.ainvoke(
+            self._build_prompt(analysis, context),
+            method_name="generate_sql",
+            metadata={"entities": analysis.entities},
+        )
+        if isinstance(response.content, str):
+            return self._normalize_sql(response.content)
+        return "SELECT name, calories, protein, carbs, fat, fiber FROM foods LIMIT 10"
+
+    def _build_heuristic_sql(self, analysis: SQLAnalysisResult) -> str | None:
+        if not analysis.reasoning.startswith("Heuristic"):
+            return None
+
+        clauses: list[str] = []
+        entity_clauses: list[str] = []
+        for entity in analysis.entities:
+            escaped = entity.replace("'", "''")
+            entity_clauses.append(f"name LIKE '%{escaped}%'")
+
+        if entity_clauses:
+            if len(entity_clauses) == 1:
+                clauses.append(entity_clauses[0])
+            else:
+                clauses.append("(" + " OR ".join(entity_clauses) + ")")
+
+        for key, value in analysis.filters.items():
+            if key.endswith("_gt"):
+                field = key[:-3]
+                clauses.append(f"{field} > {value}")
+            elif key.endswith("_lt"):
+                field = key[:-3]
+                clauses.append(f"{field} < {value}")
+
+        where_clause = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        order_clause = f" ORDER BY {', '.join(analysis.order_by)}" if analysis.order_by else ""
+        limit = max(1, analysis.limit or 10)
+        return (
+            "SELECT name, calories, protein, carbs, fat, fiber "
+            f"FROM foods {where_clause}{order_clause} LIMIT {limit}"
+        ).strip()

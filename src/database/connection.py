@@ -1,50 +1,62 @@
 """Database connection utilities — supports SQLite and PostgreSQL."""
 
+from __future__ import annotations
+
+import asyncio
 import os
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
 from contextlib import contextmanager
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
+
 from src.config import CONFIG
+from src.logging_config import get_logger
+
+logger = get_logger("nutrition.database")
+
+_ENGINE = None
 
 
 def _build_db_url() -> str:
-    """Build database URL from config."""
     if CONFIG.database.db_type == "sqlite":
-        db_path = os.path.join(
-            os.path.dirname(__file__), "..", "..", CONFIG.database.sqlite_path
-        )
-        db_path = os.path.abspath(db_path)
-        return f"sqlite:///{db_path}"
-    else:
-        return (
-            f"postgresql://{CONFIG.database.user}:{CONFIG.database.password}"
-            f"@{CONFIG.database.host}:{CONFIG.database.port}/{CONFIG.database.database}"
-        )
+        db_path = os.path.join(os.path.dirname(__file__), "..", "..", CONFIG.database.sqlite_path)
+        return f"sqlite:///{os.path.abspath(db_path)}"
+    return (
+        f"postgresql://{CONFIG.database.user}:{CONFIG.database.password}"
+        f"@{CONFIG.database.host}:{CONFIG.database.port}/{CONFIG.database.database}"
+    )
 
 
 def get_engine():
-    """Create SQLAlchemy engine."""
+    global _ENGINE
+    if _ENGINE is not None:
+        return _ENGINE
+
     url = _build_db_url()
     if CONFIG.database.db_type == "sqlite":
-        return create_engine(url, echo=False)
+        _ENGINE = create_engine(
+            url,
+            echo=False,
+            connect_args={"check_same_thread": False},
+            future=True,
+        )
     else:
-        return create_engine(
+        _ENGINE = create_engine(
             url,
             pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=10,
+            pool_size=CONFIG.database.pool_size,
+            max_overflow=CONFIG.database.max_overflow,
+            future=True,
         )
+    return _ENGINE
 
 
 def get_session_factory():
-    """Create session factory."""
-    engine = get_engine()
-    return sessionmaker(bind=engine)
+    return sessionmaker(bind=get_engine())
 
 
 @contextmanager
 def get_db_session() -> Session:
-    """Context manager for database sessions."""
     factory = get_session_factory()
     session = factory()
     try:
@@ -122,6 +134,33 @@ CREATE TABLE IF NOT EXISTS meals (
     logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS task_graphs (
+    graph_id VARCHAR(100) PRIMARY KEY,
+    user_id VARCHAR(100) NOT NULL,
+    session_id VARCHAR(100) NOT NULL,
+    root_query TEXT NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    metadata TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS task_graph_tasks (
+    id VARCHAR(140) PRIMARY KEY,
+    graph_id VARCHAR(100) NOT NULL,
+    task_id VARCHAR(100) NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    dependencies TEXT,
+    tool_name VARCHAR(255),
+    agent_name VARCHAR(255),
+    status VARCHAR(30) NOT NULL,
+    result TEXT,
+    error TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_foods_name ON foods(name);
 CREATE INDEX IF NOT EXISTS idx_foods_category ON foods(category);
 CREATE INDEX IF NOT EXISTS idx_nutritional_targets_user ON nutritional_targets(user_id);
@@ -129,6 +168,14 @@ CREATE INDEX IF NOT EXISTS idx_user_restrictions_user ON user_restrictions(user_
 CREATE INDEX IF NOT EXISTS idx_user_long_term_memory_user ON user_long_term_memory(user_id);
 CREATE INDEX IF NOT EXISTS idx_meals_user ON meals(user_id);
 CREATE INDEX IF NOT EXISTS idx_meals_logged ON meals(logged_at);
+CREATE INDEX IF NOT EXISTS idx_task_graphs_session ON task_graphs(session_id, status);
+CREATE INDEX IF NOT EXISTS idx_task_graph_tasks_graph ON task_graph_tasks(graph_id);
+"""
+
+SQLITE_VIEWS = """
+CREATE VIEW IF NOT EXISTS nutrition_data AS
+SELECT id AS food_id, calories, protein, carbs, fat, fiber
+FROM foods;
 """
 
 SAMPLE_FOODS = [
@@ -156,7 +203,6 @@ SAMPLE_FOODS = [
 
 
 def init_database():
-    """Initialize database schema and seed sample data."""
     engine = get_engine()
 
     if CONFIG.database.db_type == "sqlite":
@@ -167,35 +213,62 @@ def init_database():
                     conn.execute(text(statement))
             conn.commit()
 
-        # Seed sample data if table is empty
         with engine.connect() as conn:
             count = conn.execute(text("SELECT COUNT(*) FROM foods")).scalar()
             if count == 0:
                 for food in SAMPLE_FOODS:
                     conn.execute(
                         text(
-                            "INSERT INTO foods (name, calories, protein, carbs, fat, fiber, sugar, sodium, category) "
-                            "VALUES (:n, :cal, :pro, :car, :fat, :fib, :sug, :sod, :cat)"
+                            """
+                            INSERT INTO foods (name, calories, protein, carbs, fat, fiber, sugar, sodium, category)
+                            VALUES (:n, :cal, :pro, :car, :fat, :fib, :sug, :sod, :cat)
+                            """
                         ),
                         {
-                            "n": food[0], "cal": food[1], "pro": food[2], "car": food[3],
-                            "fat": food[4], "fib": food[5], "sug": food[6], "sod": food[7],
+                            "n": food[0],
+                            "cal": food[1],
+                            "pro": food[2],
+                            "car": food[3],
+                            "fat": food[4],
+                            "fib": food[5],
+                            "sug": food[6],
+                            "sod": food[7],
                             "cat": food[8],
                         },
                     )
                 conn.commit()
+        with engine.connect() as conn:
+            for statement in SQLITE_VIEWS.split(";"):
+                statement = statement.strip()
+                if statement:
+                    conn.execute(text(statement))
+            conn.commit()
         return {"success": True, "db_type": "sqlite"}
 
-    # PostgreSQL path
     schema_path = os.path.join(os.path.dirname(__file__), "schema.sql")
     if os.path.exists(schema_path):
-        with open(schema_path, "r") as f:
-            schema_sql = f.read()
+        with open(schema_path, "r", encoding="utf-8") as file:
+            schema_sql = file.read()
         with engine.connect() as conn:
             for statement in schema_sql.split(";"):
                 statement = statement.strip()
                 if statement:
                     conn.execute(text(statement))
+            conn.commit()
         return {"success": True, "db_type": "postgresql"}
 
     return {"success": False, "error": "Schema file not found"}
+
+
+def check_database_health() -> dict[str, object]:
+    try:
+        with get_engine().connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "healthy", "detail": f"{CONFIG.database.db_type} reachable"}
+    except Exception as exc:
+        logger.warning("Database health check failed", extra={"payload": {"error": str(exc)}})
+        return {"status": "unhealthy", "detail": str(exc)}
+
+
+async def check_database_health_async() -> dict[str, object]:
+    return await asyncio.to_thread(check_database_health)

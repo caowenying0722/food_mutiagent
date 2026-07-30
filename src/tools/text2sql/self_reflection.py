@@ -1,22 +1,25 @@
 """Self-reflection module for Text2SQL fault tolerance."""
 
-from langchain_openai import ChatOpenAI
+from __future__ import annotations
+
+import re
+
 from src.config import CONFIG
+from src.llm import LLMClient
 
 
 class SelfReflection:
     """Handles self-reflection and SQL rewriting for fault tolerance."""
 
     def __init__(self):
-        self.llm = ChatOpenAI(
-            model=CONFIG.llm.model_name,
-            api_key=CONFIG.llm.api_key,
-            base_url=CONFIG.llm.base_url,
-            temperature=CONFIG.llm.temperature,
+        self.llm = LLMClient(
+            "text2sql",
+            model_name=CONFIG.llm.fast_model_name,
+            temperature=0.0,
+            max_tokens=240,
         )
 
     def rewrite_with_fuzzy_matching(self, sql: str, error: str) -> str:
-        """Rewrite SQL with fuzzy matching (LIKE/ILIKE) when strict matching fails."""
         prompt = f"""The following SQLite query failed or returned empty results:
 
 SQL: {sql}
@@ -34,7 +37,6 @@ Return ONLY the rewritten SQL query without markdown code blocks.
         return self._rewrite_sql(prompt)
 
     def rewrite_for_broader_search(self, sql: str, original_query: str) -> str:
-        """Rewrite SQL for broader search when initial results are too narrow."""
         prompt = f"""The following SQLite query returned results but they may not be optimal:
 
 SQL: {sql}
@@ -51,19 +53,14 @@ Return ONLY the rewritten SQL query without markdown code blocks.
         return self._rewrite_sql(prompt)
 
     def _rewrite_sql(self, prompt: str) -> str:
-        """Execute SQL rewrite via LLM."""
-        import re
-        response = self.llm.invoke(prompt)
+        response = self.llm.invoke(prompt, method_name="self_reflection", metadata={})
         content = response.content
-
         if isinstance(content, str):
             sql = content.strip()
-            # Strip markdown code fences
-            m = re.search(r'```(?:sql)?\s*\n?(.*?)\n?```', sql, re.DOTALL)
-            if m:
-                sql = m.group(1).strip()
+            match = re.search(r"```(?:sql)?\s*\n?(.*?)\n?```", sql, re.DOTALL)
+            if match:
+                sql = match.group(1).strip()
             if sql.endswith(";"):
                 sql = sql[:-1]
             return sql
-
-        return "SELECT * FROM foods LIMIT 10;"
+        return "SELECT name, calories, protein, carbs, fat, fiber FROM foods LIMIT 10"

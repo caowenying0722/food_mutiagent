@@ -1,30 +1,52 @@
 """Shared utilities."""
 
+from __future__ import annotations
+
+import hashlib
 import json
+import math
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 
-def extract_json(content: str) -> Optional[Dict[str, Any]]:
-    """Extract JSON dict from LLM response, handling markdown code blocks and extra text."""
+def extract_json(content: str) -> Optional[Any]:
+    """Extract JSON payload from LLM response, supporting dicts and arrays."""
     if not isinstance(content, str):
         return None
 
-    # Strip markdown code blocks: ```json ... ``` or ``` ... ```
-    m = re.search(r'```(?:json)?\s*\n?(.*?)\n?```', content, re.DOTALL)
-    if m:
-        content = m.group(1)
+    code_block = re.search(r"```(?:json)?\s*\n?(.*?)\n?```", content, re.DOTALL)
+    if code_block:
+        content = code_block.group(1)
 
-    # Try to find JSON object boundaries
-    m = re.search(r'\{.*\}', content, re.DOTALL)
-    if m:
+    candidates = [
+        re.search(r"\{.*\}", content, re.DOTALL),
+        re.search(r"\[.*\]", content, re.DOTALL),
+    ]
+    for match in candidates:
+        if not match:
+            continue
         try:
-            return json.loads(m.group(0))
+            return json.loads(match.group(0))
         except json.JSONDecodeError:
-            pass
+            continue
 
-    # Last resort: try the whole content
     try:
         return json.loads(content)
     except json.JSONDecodeError:
         return None
+
+
+def truncate_text(text: str, limit: int = 200) -> str:
+    if len(text) <= limit:
+        return text
+    return text[: limit - 3] + "..."
+
+
+def estimate_token_count(text: str) -> int:
+    if not text:
+        return 0
+    return max(1, math.ceil(len(text) / 4))
+
+
+def sha256_short(value: str, length: int = 16) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:length]

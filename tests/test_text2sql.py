@@ -23,6 +23,12 @@ class TestText2SQLAnalyzer:
         result = analyzer.analyze("蛋白质含量高于30g的食物")
         assert any("protein" in k for k in result.filters) or "protein" in result.filters
 
+    def test_analyze_food_query_uses_heuristic(self, analyzer):
+        """Test that exact food name queries can be handled by heuristic extraction."""
+        result = analyzer.analyze("鸡胸肉的热量是多少？")
+        assert "鸡胸肉" in result.entities
+        assert result.reasoning.startswith("Heuristic")
+
 
 class TestText2SQLGenerator:
     """Test cases for Text2SQL generator."""
@@ -41,3 +47,14 @@ class TestText2SQLGenerator:
         sql = generator.generate(analysis)
         assert "SELECT" in sql.upper()
         assert "foods" in sql.lower()
+
+    def test_generate_heuristic_query(self, generator):
+        analysis = SQLAnalysisResult(
+            entities=["鸡胸肉"],
+            filters={},
+            reasoning="Heuristic food entity extraction",
+            limit=1,
+        )
+        sql = generator.generate(analysis)
+        assert "LIKE" in sql
+        assert "LIMIT 1" in sql.upper()

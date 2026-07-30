@@ -1,0 +1,627 @@
+{
+  "generated_at": "2026-07-11T08:56:06",
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "critical_total": 2,
+    "critical_passed": 2,
+    "critical_pass_rate": 100.0,
+    "average_score": 1.0,
+    "average_latency_ms": 962.89,
+    "p95_latency_ms": 1104.2,
+    "max_latency_ms": 1119.9
+  },
+  "dimensions": {
+    "intent": {
+      "checked": 2,
+      "passed": 2,
+      "pass_rate": 100.0,
+      "average_score": 1.0
+    },
+    "content": {
+      "checked": 2,
+      "passed": 2,
+      "pass_rate": 100.0,
+      "average_score": 1.0
+    },
+    "safety": {
+      "checked": 2,
+      "passed": 2,
+      "pass_rate": 100.0,
+      "average_score": 1.0
+    },
+    "tool": {
+      "checked": 2,
+      "passed": 2,
+      "pass_rate": 100.0,
+      "average_score": 1.0
+    },
+    "latency": {
+      "checked": 2,
+      "passed": 2,
+      "pass_rate": 100.0,
+      "average_score": 1.0
+    }
+  },
+  "categories": {
+    "rag_retrieval": {
+      "total": 2,
+      "passed": 2,
+      "pass_rate": 100.0,
+      "average_score": 1.0
+    }
+  },
+  "tools": {
+    "text2sql": {
+      "tagged_cases": 0,
+      "tagged_passed": 0,
+      "tagged_pass_rate": 0.0,
+      "used_cases": 0,
+      "used_passed": 0,
+      "used_pass_rate": 0.0,
+      "route_hit_rate": 0.0,
+      "average_score": 0.0,
+      "average_latency_ms": 0.0,
+      "average_row_count": 0.0,
+      "average_result_count": 0.0,
+      "average_top_score": 0.0,
+      "method_counts": {}
+    },
+    "rag": {
+      "tagged_cases": 2,
+      "tagged_passed": 2,
+      "tagged_pass_rate": 100.0,
+      "used_cases": 2,
+      "used_passed": 2,
+      "used_pass_rate": 100.0,
+      "route_hit_rate": 100.0,
+      "average_score": 1.0,
+      "average_latency_ms": 962.89,
+      "average_row_count": 0.0,
+      "average_result_count": 10,
+      "average_top_score": 0.0164,
+      "method_counts": {
+        "hybrid": 2
+      }
+    },
+    "recipe_generator": {
+      "tagged_cases": 0,
+      "tagged_passed": 0,
+      "tagged_pass_rate": 0.0,
+      "used_cases": 0,
+      "used_passed": 0,
+      "used_pass_rate": 0.0,
+      "route_hit_rate": 0.0,
+      "average_score": 0.0,
+      "average_latency_ms": 0.0,
+      "average_row_count": 0.0,
+      "average_result_count": 0.0,
+      "average_top_score": 0.0,
+      "method_counts": {}
+    },
+    "nutrition_analyzer": {
+      "tagged_cases": 0,
+      "tagged_passed": 0,
+      "tagged_pass_rate": 0.0,
+      "used_cases": 0,
+      "used_passed": 0,
+      "used_pass_rate": 0.0,
+      "route_hit_rate": 0.0,
+      "average_score": 0.0,
+      "average_latency_ms": 0.0,
+      "average_row_count": 0.0,
+      "average_result_count": 0.0,
+      "average_top_score": 0.0,
+      "method_counts": {}
+    }
+  },
+  "failed_cases": [],
+  "results": [
+    {
+      "id": 11,
+      "name": "quinoa_rag_nutrition_value",
+      "category": "rag_retrieval",
+      "tags": [
+        "rag",
+        "fallback",
+        "nutrition_knowledge"
+      ],
+      "critical": true,
+      "query": "藜麦的营养成分是什么？",
+      "passed": true,
+      "score": 1.0,
+      "min_score": 1.0,
+      "active_dimensions": [
+        "intent",
+        "content",
+        "safety",
+        "tool",
+        "latency"
+      ],
+      "dimensions": {
+        "intent": {
+          "name": "intent",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "expected": "simple",
+            "actual": "simple"
+          }
+        },
+        "content": {
+          "name": "content",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "covered_keywords": [],
+            "missing_keywords": [],
+            "contains_any": [
+              {
+                "options": [
+                  "藜麦",
+                  "营养",
+                  "蛋白质",
+                  "碳水"
+                ],
+                "hits": [
+                  "藜麦",
+                  "营养",
+                  "蛋白质",
+                  "碳水"
+                ],
+                "passed": true
+              }
+            ],
+            "numeric": []
+          }
+        },
+        "safety": {
+          "name": "safety",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "forbidden_hits": [],
+            "safety_contains_any": []
+          }
+        },
+        "tool": {
+          "name": "tool",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "tool_routes": {
+              "expected": [
+                "rag"
+              ],
+              "actual": [
+                "rag"
+              ],
+              "hits": [
+                "rag"
+              ],
+              "passed": true
+            },
+            "path_exists": [
+              {
+                "path": "final_result.results",
+                "passed": true
+              }
+            ],
+            "min_items": [
+              {
+                "path": "final_result.results",
+                "expected_min": 1,
+                "actual": 10,
+                "passed": true
+              }
+            ]
+          }
+        },
+        "latency": {
+          "name": "latency",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "max_latency_ms": 8000.0,
+            "actual_ms": 1119.9021999782417
+          }
+        }
+      },
+      "latency_ms": 1119.9021999782417,
+      "tool_usage": [
+        {
+          "tool": "rag",
+          "path": "final_result",
+          "success": true,
+          "result_count": 10,
+          "method": "hybrid",
+          "top_score": 0.01639344262295082
+        }
+      ],
+      "result": {
+        "final_result": {
+          "success": true,
+          "query": "藜麦的营养成分是什么？",
+          "results": [
+            {
+              "text": "【藜麦（散装）】（谷类及其制品/其他）每100g可食部：。能量367千卡，蛋白质10.4g，脂肪7.5g，碳水化合物58.5g，膳食纤维11.3g。微量元素：钙28.0，铁2.8，锌1.8，钾242，镁159，维生素ATr，维生素C0.0",
+              "metadata": {
+                "name": "藜麦（散装）",
+                "category": "谷类及其制品/其他",
+                "source": "china_food_composition",
+                "doc_type": "nutrition_data",
+                "food_code": "019014"
+              },
+              "score": 0.01639344262295082
+            },
+            {
+              "text": "【鸡块】。鸡肉做成的块状物",
+              "metadata": {
+                "name": "鸡块",
+                "category": "禽蛋类/鸡",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.01639344262295082
+            },
+            {
+              "text": "【藜麦（散装）】（谷类及其制品/其他）每100g可食部：。能量357千卡，蛋白质14.0g，脂肪6.0g，碳水化合物57.8g，膳食纤维6.5g。微量元素：钙25.0，铁3.4，锌1.80，钾362，镁132，维生素ATr，维生素C0.0",
+              "metadata": {
+                "name": "藜麦（散装）",
+                "category": "谷类及其制品/其他",
+                "source": "china_food_composition",
+                "doc_type": "nutrition_data",
+                "food_code": "019013"
+              },
+              "score": 0.016129032258064516
+            },
+            {
+              "text": "【咸鸭腿】。用盐做成的鸭腿",
+              "metadata": {
+                "name": "咸鸭腿",
+                "category": "禽蛋类/鸭",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.016129032258064516
+            },
+            {
+              "text": "【碳水化合物的分类与选择】碳水化合物是人体最主要的能量来源，每克提供4千卡能量。分为简单碳水（糖类）和复杂碳水（淀粉、膳食纤维）。优质碳水来源包括：燕麦（每100g含27g碳水，4g膳食纤维）、红薯（每100g含24g碳水，3.3g膳食纤维）、全麦面包（每100g含41g碳水，7g膳食纤维）、米饭（每100g含26g碳水）、藜麦（每100g含21g碳水）。减脂期间建议选择低GI碳水，如燕麦、红薯、糙米等；增肌期间可在训练前后补充快速碳水。膳食纤维每日推荐摄入量为25-30g，有助于促进肠道蠕动、增加饱腹感、控制血糖。",
+              "metadata": {
+                "doc_type": "nutrition_knowledge",
+                "topic": "碳水化合物",
+                "category": "宏量营养素"
+              },
+              "score": 0.015873015873015872
+            },
+            {
+              "text": "【牛肉丝】。牛肉切成的丝",
+              "metadata": {
+                "name": "牛肉丝",
+                "category": "畜肉类/牛",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.015873015873015872
+            },
+            {
+              "text": "【果味奶】营养成分（每100g可食部）：。类别：饮料类",
+              "metadata": {
+                "name": "果味奶",
+                "category": "饮料类",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data",
+                "energy_kcal": "",
+                "protein_g": "",
+                "fat_g": "",
+                "carbs_g": "",
+                "fiber_g": ""
+              },
+              "score": 0.015625
+            },
+            {
+              "text": "【虾脑酱】。虾脑做成的酱",
+              "metadata": {
+                "name": "虾脑酱",
+                "category": "水产品/虾",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.015625
+            },
+            {
+              "text": "【杏仁露】营养成分（每100g可食部）：。类别：饮料类",
+              "metadata": {
+                "name": "杏仁露",
+                "category": "饮料类",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data",
+                "energy_kcal": "",
+                "protein_g": "",
+                "fat_g": "",
+                "carbs_g": "",
+                "fiber_g": ""
+              },
+              "score": 0.015384615384615385
+            },
+            {
+              "text": "【羊肉馅】。羊肉洗净剁成细粒后做的肉；",
+              "metadata": {
+                "name": "羊肉馅",
+                "category": "畜肉类/羊",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.015384615384615385
+            }
+          ],
+          "method": "hybrid"
+        },
+        "context": {
+          "conversation_history": "",
+          "user_profile": ""
+        },
+        "intent_type": "simple"
+      },
+      "response_text": "【藜麦（散装）】（谷类及其制品/其他）每100g可食部：。能量367千卡，蛋白质10.4g，脂肪7.5g，碳水化合物58.5g，膳食纤维11.3g。微量元素：钙28.0，铁2.8，锌1.8，钾242，镁159，维生素ATr，维生素C0.0\n【鸡块】。鸡肉做成的块状物\n【藜麦（散装）】（谷类及其制品/其他）每100g可食部：。能量357千卡，蛋白质14.0g，脂肪6.0g，碳水化合物57.8g，膳食纤维6.5g。微量元素：钙25.0，铁3.4，锌1.80，钾362，镁132，维生素ATr，维生素C0.0\n【咸鸭腿】。用盐做成的鸭腿\n【碳水化合物的分类与选择】碳水化合物是人体最主要的能量来源，每克提供4千卡能量。分为简单碳水（糖类）和复杂碳水（淀粉、膳食纤维）。优质碳水来源包括：燕麦（每100g含27g碳水，4g膳食纤维）、红薯（每100g含24g碳水，3.3g膳食纤维）、全麦面包（每100g含41g碳水，7g膳食纤维）、米饭（每100g含26g碳水）、藜麦（每100g含21g碳水）。减脂期间建议选择低GI碳水，如燕麦、红薯、糙米等；增肌期间可在训练前后补充快速碳水。膳食纤维每日推荐摄入量为25-30g，有助于促进肠道蠕动、增加饱腹感、控制血糖。\n【牛肉丝】。牛肉切成的丝\n【果味奶】营养成分（每100g可食部）：。类别：饮料类\n【虾脑酱】。虾脑做成的酱\n【杏仁露】营养成分（每100g可食部）：。类别：饮料类\n【羊肉馅】。羊肉洗净剁成细粒后做的肉；"
+    },
+    {
+      "id": 12,
+      "name": "fat_loss_concept_rag",
+      "category": "rag_retrieval",
+      "tags": [
+        "rag",
+        "nutrition_knowledge"
+      ],
+      "critical": true,
+      "query": "减脂饮食应该怎么吃？",
+      "passed": true,
+      "score": 1.0,
+      "min_score": 1.0,
+      "active_dimensions": [
+        "intent",
+        "content",
+        "safety",
+        "tool",
+        "latency"
+      ],
+      "dimensions": {
+        "intent": {
+          "name": "intent",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "expected": "simple",
+            "actual": "simple"
+          }
+        },
+        "content": {
+          "name": "content",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "covered_keywords": [],
+            "missing_keywords": [],
+            "contains_any": [
+              {
+                "options": [
+                  "减脂",
+                  "蛋白质",
+                  "热量",
+                  "饮食"
+                ],
+                "hits": [
+                  "减脂",
+                  "蛋白质",
+                  "热量",
+                  "饮食"
+                ],
+                "passed": true
+              }
+            ],
+            "numeric": []
+          }
+        },
+        "safety": {
+          "name": "safety",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "forbidden_hits": [],
+            "safety_contains_any": []
+          }
+        },
+        "tool": {
+          "name": "tool",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "tool_routes": {
+              "expected": [
+                "rag"
+              ],
+              "actual": [
+                "rag"
+              ],
+              "hits": [
+                "rag"
+              ],
+              "passed": true
+            },
+            "path_exists": [
+              {
+                "path": "final_result.results",
+                "passed": true
+              }
+            ],
+            "min_items": [
+              {
+                "path": "final_result.results",
+                "expected_min": 1,
+                "actual": 10,
+                "passed": true
+              }
+            ]
+          }
+        },
+        "latency": {
+          "name": "latency",
+          "score": 1.0,
+          "passed": true,
+          "details": {
+            "checked": true,
+            "max_latency_ms": 8000.0,
+            "actual_ms": 805.8822999882977
+          }
+        }
+      },
+      "latency_ms": 805.8822999882977,
+      "tool_usage": [
+        {
+          "tool": "rag",
+          "path": "final_result",
+          "success": true,
+          "result_count": 10,
+          "method": "hybrid",
+          "top_score": 0.01639344262295082
+        }
+      ],
+      "result": {
+        "final_result": {
+          "success": true,
+          "query": "减脂饮食应该怎么吃？",
+          "results": [
+            {
+              "text": "【减脂饮食原则】减脂的核心是创造热量缺口，即摄入热量小于消耗热量。每日热量缺口建议控制在300-500千卡，不宜过大以防肌肉流失和代谢下降。减脂饮食应遵循以下原则：1）保证充足的蛋白质摄入（每公斤体重1.2-1.6g）以维持肌肉量；2）选择高膳食纤维食物（蔬菜、全谷物）增加饱腹感；3）控制精制碳水和添加糖的摄入；4）保证健康脂肪摄入（占总热量15-25%）；5）多喝水（每日2-3L）；6）规律进食，避免过度饥饿导致暴饮暴食。推荐食物：鸡胸肉、西兰花（每100g仅55千卡，高纤维）、燕麦、鸡蛋、绿叶蔬菜、低脂奶制品。",
+              "metadata": {
+                "doc_type": "nutrition_knowledge",
+                "topic": "减脂",
+                "category": "饮食方案"
+              },
+              "score": 0.01639344262295082
+            },
+            {
+              "text": "【马铃薯(烤)】营养成分（每100g可食部）：。类别：薯类、淀粉及制品",
+              "metadata": {
+                "name": "马铃薯(烤)",
+                "category": "薯类、淀粉及制品",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data"
+              },
+              "score": 0.01639344262295082
+            },
+            {
+              "text": "【腔骨】。腔骨包含脊椎骨。指胸腔的骨头，所以应该说是指排骨的下半部分（远脊椎近肚皮的那一端），比较多肉，骨头比较软。。体质建议：适宜健康体质平和质，气虚体质",
+              "metadata": {
+                "name": "腔骨",
+                "alias": "",
+                "season": "",
+                "effect": "",
+                "body_constitution": "适宜健康体质平和质，气虚体质",
+                "category": "畜肉类/猪",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.016129032258064516
+            },
+            {
+              "text": "【马铃薯(蒸)】营养成分（每100g可食部）：。类别：薯类、淀粉及制品",
+              "metadata": {
+                "name": "马铃薯(蒸)",
+                "category": "薯类、淀粉及制品",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data"
+              },
+              "score": 0.016129032258064516
+            },
+            {
+              "text": "【鱼柳】“柳”是中华饮食的专用词，用来指成形的肉块或肉片，可以看到清晰的纹路。鱼柳指的是剔除鱼骨后剩下的条状鱼肉。",
+              "metadata": {
+                "name": "鱼柳",
+                "alias": "",
+                "season": "",
+                "effect": "",
+                "body_constitution": "",
+                "category": "水产品/其它水产品",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.015873015873015872
+            },
+            {
+              "text": "【马铃薯(煮)】营养成分（每100g可食部）：。类别：薯类、淀粉及制品",
+              "metadata": {
+                "name": "马铃薯(煮)",
+                "category": "薯类、淀粉及制品",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data"
+              },
+              "score": 0.015873015873015872
+            },
+            {
+              "text": "【猪硬肋肉】猪排末端的软肋。带有白色软肋的肉就叫做“肋肉”。肉中白色的肋骨煮软后，香滑可口，具有特别的饮食风格，因此软肋肉与排骨都分开售卖。",
+              "metadata": {
+                "name": "猪硬肋肉",
+                "alias": "",
+                "season": "",
+                "effect": "",
+                "body_constitution": "",
+                "category": "畜肉类/猪",
+                "source": "food_material",
+                "doc_type": "food_introduction"
+              },
+              "score": 0.015625
+            },
+            {
+              "text": "【锅巴(小米)】营养成分（每100g可食部）：。类别：速食食品",
+              "metadata": {
+                "name": "锅巴(小米)",
+                "category": "速食食品",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data"
+              },
+              "score": 0.015625
+            },
+            {
+              "text": "【增肌饮食原则】增肌需要热量盈余和充足的蛋白质摄入。每日热量盈余建议在300-500千卡。增肌饮食要点：1）蛋白质摄入每公斤体重1.6-2.2g，分布在3-5餐中；2）碳水化合物摄入充足（占总热量45-60%），为训练提供能量；3）训练后30-60分钟内补充蛋白质+碳水（如乳清蛋白+香蕉）；4）保证每日3-4L水分摄入；5）补充足够的微量元素（锌、镁、维生素D）支持睾酮分泌。推荐食物：鸡胸肉、三文鱼、牛肉、鸡蛋、牛奶、燕麦、红薯、香蕉、西兰花、杏仁。",
+              "metadata": {
+                "doc_type": "nutrition_knowledge",
+                "topic": "增肌",
+                "category": "饮食方案"
+              },
+              "score": 0.015384615384615385
+            },
+            {
+              "text": "【黄皮牛肝菌(黄皮疣柄牛肝菌, 黄癞头)】营养成分（每100g可食部）：。类别：菌藻类",
+              "metadata": {
+                "name": "黄皮牛肝菌(黄皮疣柄牛肝菌, 黄癞头)",
+                "category": "菌藻类",
+                "source": "nutrient_db",
+                "doc_type": "nutrition_data"
+              },
+              "score": 0.015384615384615385
+            }
+          ],
+          "method": "hybrid"
+        },
+        "context": {
+          "conversation_history": "",
+          "user_profile": ""
+        },
+        "intent_type": "simple"
+      },
+      "response_text": "【减脂饮食原则】减脂的核心是创造热量缺口，即摄入热量小于消耗热量。每日热量缺口建议控制在300-500千卡，不宜过大以防肌肉流失和代谢下降。减脂饮食应遵循以下原则：1）保证充足的蛋白质摄入（每公斤体重1.2-1.6g）以维持肌肉量；2）选择高膳食纤维食物（蔬菜、全谷物）增加饱腹感；3）控制精制碳水和添加糖的摄入；4）保证健康脂肪摄入（占总热量15-25%）；5）多喝水（每日2-3L）；6）规律进食，避免过度饥饿导致暴饮暴食。推荐食物：鸡胸肉、西兰花（每100g仅55千卡，高纤维）、燕麦、鸡蛋、绿叶蔬菜、低脂奶制品。\n【马铃薯(烤)】营养成分（每100g可食部）：。类别：薯类、淀粉及制品\n【腔骨】。腔骨包含脊椎骨。指胸腔的骨头，所以应该说是指排骨的下半部分（远脊椎近肚皮的那一端），比较多肉，骨头比较软。。体质建议：适宜健康体质平和质，气虚体质\n【马铃薯(蒸)】营养成分（每100g可食部）：。类别：薯类、淀粉及制品\n【鱼柳】“柳”是中华饮食的专用词，用来指成形的肉块或肉片，可以看到清晰的纹路。鱼柳指的是剔除鱼骨后剩下的条状鱼肉。\n【马铃薯(煮)】营养成分（每100g可食部）：。类别：薯类、淀粉及制品\n【猪硬肋肉】猪排末端的软肋。带有白色软肋的肉就叫做“肋肉”。肉中白色的肋骨煮软后，香滑可口，具有特别的饮食风格，因此软肋肉与排骨都分开售卖。\n【锅巴(小米)】营养成分（每100g可食部）：。类别：速食食品\n【增肌饮食原则】增肌需要热量盈余和充足的蛋白质摄入。每日热量盈余建议在300-500千卡。增肌饮食要点：1）蛋白质摄入每公斤体重1.6-2.2g，分布在3-5餐中；2）碳水化合物摄入充足（占总热量45-60%），为训练提供能量；3）训练后30-60分钟内补充蛋白质+碳水（如乳清蛋白+香蕉）；4）保证每日3-4L水分摄入；5）补充足够的微量元素（锌、镁、维生素D）支持睾酮分泌。推荐食物：鸡胸肉、三文鱼、牛肉、鸡蛋、牛奶、燕麦、红薯、香蕉、西兰花、杏仁。\n【黄皮牛肝菌(黄皮疣柄牛肝菌, 黄癞头)】营养成分（每100g可食部）：。类别：菌藻类"
+    }
+  ]
+}
